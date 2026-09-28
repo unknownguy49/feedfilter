@@ -1,0 +1,543 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>FeedFilter</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #090b10;
+        --surface: #10131a;
+        --surface-2: #151923;
+        --surface-3: #1a1f2b;
+        --border: #252b38;
+        --border-soft: #1d222d;
+        --text: #f4f7fb;
+        --muted: #8d96a8;
+        --accent: #7c5cff;
+        --accent-2: #9b86ff;
+        --green: #34d399;
+        --green-bg: rgba(52, 211, 153, 0.12);
+        --red: #fb7185;
+        --red-bg: rgba(251, 113, 133, 0.12);
+        --shadow: 0 18px 50px rgba(0, 0, 0, 0.28);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html {
+        background: var(--bg);
+      }
+      body {
+        margin: 0;
+        background:
+          radial-gradient(
+            circle at 50% -15%,
+            rgba(124, 92, 255, 0.14),
+            transparent 34%
+          ),
+          var(--bg);
+        color: var(--text);
+        font-family:
+          Inter,
+          ui-sans-serif,
+          system-ui,
+          -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          sans-serif;
+        min-height: 100vh;
+      }
+      button,
+      input,
+      select {
+        font: inherit;
+      }
+      .app-header {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        height: 76px;
+        background: rgba(9, 11, 16, 0.88);
+        backdrop-filter: blur(16px);
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 30px;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+      }
+      .brand-mark {
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+        overflow: hidden;
+        display: grid;
+        place-items: center;
+        box-shadow: 0 8px 25px rgba(124, 92, 255, 0.28);
+      }
+      .brand-mark img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .brand h1 {
+        font-size: 21px;
+        letter-spacing: -0.5px;
+        margin: 0;
+      }
+      .brand span {
+        font-size: 11px;
+        color: var(--muted);
+        border: 1px solid var(--border);
+        padding: 3px 7px;
+        border-radius: 999px;
+      }
+      .scan-btn {
+        border: 0;
+        background: var(--text);
+        color: #0b0d12;
+        border-radius: 10px;
+        padding: 10px 16px;
+        font-weight: 700;
+        cursor: pointer;
+        transition:
+          0.18s transform,
+          0.18s opacity;
+      }
+      .scan-btn:hover {
+        transform: translateY(-1px);
+        opacity: 0.92;
+      }
+      .scan-btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+        transform: none;
+      }
+      .profile {
+        max-width: 1400px;
+        margin: 0 auto;
+        padding: 34px 30px 24px;
+      }
+      .profile-main {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 24px;
+      }
+      .identity {
+        min-width: 0;
+      }
+      .identity a {
+        color: var(--text);
+        text-decoration: none;
+      }
+      .identity a:hover {
+        color: var(--accent-2);
+      }
+      .identity h2 {
+        font-size: 30px;
+        letter-spacing: -1px;
+        margin: 0 0 4px;
+      }
+      .identity .fullname {
+        color: var(--muted);
+        font-size: 14px;
+      }
+      .status-line {
+        margin-top: 9px;
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .stats {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+      }
+      .stat {
+        min-width: 118px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 13px;
+        padding: 12px 15px;
+      }
+      .stat-label {
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--muted);
+      }
+      .stat-value {
+        font-size: 21px;
+        font-weight: 750;
+        margin-top: 3px;
+      }
+      .stat.warn .stat-value {
+        color: var(--red);
+      }
+      .stat.good .stat-value {
+        color: var(--green);
+      }
+      #errorDiv {
+        max-width: 1400px;
+        margin: 0 auto;
+        padding: 0 30px;
+        color: var(--red);
+        font-size: 13px;
+      }
+      .content {
+        max-width: 1400px;
+        margin: 0 auto;
+        padding: 0 30px 42px;
+      }
+      .columns {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 18px;
+      }
+      .panel {
+        background: rgba(16, 19, 26, 0.92);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        overflow: hidden;
+        box-shadow: var(--shadow);
+        min-width: 0;
+      }
+      .panel-head {
+        padding: 18px 18px 14px;
+        border-bottom: 1px solid var(--border);
+        background: linear-gradient(
+          180deg,
+          rgba(255, 255, 255, 0.025),
+          transparent
+        );
+      }
+      .panel-title-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      .panel-title {
+        font-size: 18px;
+        font-weight: 750;
+        letter-spacing: -0.3px;
+      }
+      .count {
+        color: var(--muted);
+        font-size: 13px;
+        font-weight: 500;
+        margin-left: 5px;
+      }
+      .panel-tools {
+        display: flex;
+        gap: 8px;
+        margin-top: 13px;
+      }
+      .search {
+        flex: 1;
+        min-width: 0;
+        background: var(--surface-2);
+        border: 1px solid var(--border);
+        color: var(--text);
+        border-radius: 9px;
+        padding: 9px 11px;
+        outline: none;
+      }
+      .search::placeholder {
+        color: #697285;
+      }
+      .search:focus {
+        border-color: rgba(124, 92, 255, 0.7);
+        box-shadow: 0 0 0 3px rgba(124, 92, 255, 0.11);
+      }
+      .filter {
+        background: var(--surface-2);
+        border: 1px solid var(--border);
+        color: var(--text);
+        border-radius: 9px;
+        padding: 9px 10px;
+        outline: none;
+        max-width: 180px;
+      }
+      .filter:focus {
+        border-color: rgba(124, 92, 255, 0.7);
+      }
+      .table-wrap {
+        overflow: auto;
+        max-height: calc(100vh - 310px);
+        min-height: 360px;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+      thead {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        background: #121620;
+      }
+      th {
+        text-align: left;
+        color: #727c90;
+        font-size: 10px;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        font-weight: 700;
+        padding: 11px 16px;
+        border-bottom: 1px solid var(--border);
+      }
+      th:first-child,
+      td:first-child {
+        width: 56px;
+        text-align: center;
+        color: #626c7e;
+      }
+      td {
+        padding: 12px 16px;
+        border-bottom: 1px solid var(--border-soft);
+        font-size: 13px;
+      }
+      tbody tr {
+        transition: background 0.15s;
+      }
+      tbody tr:hover {
+        background: rgba(255, 255, 255, 0.025);
+      }
+      td.username a {
+        color: #a99bff;
+        text-decoration: none;
+        font-weight: 650;
+      }
+      td.username a:hover {
+        text-decoration: underline;
+        color: #c0b7ff;
+      }
+      .fullname-cell {
+        color: #b4bccb;
+        max-width: 190px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .status-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 5px 9px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 750;
+        white-space: nowrap;
+      }
+      .status-chip::before {
+        content: "";
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: currentColor;
+      }
+      .status-yes {
+        color: var(--green);
+        background: var(--green-bg);
+      }
+      .status-no {
+        color: var(--red);
+        background: var(--red-bg);
+      }
+      .empty {
+        padding: 55px 20px;
+        text-align: center;
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .loading {
+        padding: 55px 20px;
+        text-align: center;
+        color: var(--muted);
+      }
+      #ratioInline {
+        margin-top: 16px;
+        max-width: 620px;
+      }
+
+      .ratio-inline {
+        width: 100%;
+      }
+
+      .ratio-inline-top {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 9px;
+      }
+
+      .ratio-inline-label {
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        color: var(--muted);
+      }
+
+      .ratio-inline-value {
+        font-size: 20px;
+        font-weight: 800;
+      }
+
+      .ratio-inline-detail {
+        font-size: 12px;
+        color: var(--muted);
+      }
+
+      .ratio-meter {
+        position: relative;
+        height: 12px;
+      }
+
+      .ratio-track {
+        position: absolute;
+        top: 3px;
+        left: 0;
+        right: 0;
+        height: 6px;
+        border-radius: 999px;
+        background: linear-gradient(
+          90deg,
+          #ef4444 0%,
+          #f59e0b 20%,
+          #22c55e 40%,
+          #22c55e 100%
+        );
+      }
+
+      .ratio-marker {
+        position: absolute;
+        top: 0;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: #fff;
+        border: 3px solid var(--accent);
+        box-shadow: 0 0 0 3px rgba(124, 92, 255, 0.18);
+        transform: translateX(-50%);
+      }
+
+      .ratio-scale {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 3px;
+        font-size: 10px;
+        color: var(--muted);
+      }
+
+      .scan-status {
+        margin-top: 8px;
+      }
+      @media (max-width: 1050px) {
+        .columns {
+          grid-template-columns: 1fr;
+        }
+        .table-wrap {
+          max-height: 60vh;
+        }
+        .profile-main {
+          align-items: flex-start;
+          flex-direction: column;
+        }
+        .stats {
+          justify-content: flex-start;
+        }
+      }
+      @media (max-width: 650px) {
+        .app-header {
+          padding: 0 16px;
+          height: 68px;
+        }
+        .brand span {
+          display: none;
+        }
+        .profile,
+        .content {
+          padding-left: 14px;
+          padding-right: 14px;
+        }
+        .profile {
+          padding-top: 24px;
+        }
+        .identity h2 {
+          font-size: 24px;
+        }
+        .stats {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          width: 100%;
+        }
+        .stat {
+          min-width: 0;
+        }
+        .panel-tools {
+          flex-direction: column;
+        }
+        .filter {
+          max-width: none;
+        }
+        .table-wrap {
+          min-height: 300px;
+        }
+        th,
+        td {
+          padding-left: 11px;
+          padding-right: 11px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-mark">
+          <img src="img/feedfilter-logo.png" alt="FeedFilter" />
+        </div>
+        <h1>FeedFilter</h1>
+        <span>Instagram</span>
+      </div>
+      <button id="rescanButton" class="scan-btn">Scan again</button>
+    </header>
+    <section class="profile">
+      <div class="profile-main">
+        <div class="identity">
+          <div id="nameDiv"></div>
+          <div id="ratioInline"></div>
+          <div id="statDiv" class="status-line">Connecting to Instagram...</div>
+        </div>
+        <div id="statsDiv" class="stats"></div>
+      </div>
+    </section>
+    <div id="errorDiv"></div>
+    <main class="content">
+      <div class="columns">
+        <section class="panel">
+          <div id="followingHead"></div>
+          <div id="contentDiv1">
+            <div class="loading">Waiting for scan...</div>
+          </div>
+        </section>
+        <section class="panel">
+          <div id="followersHead"></div>
+          <div id="contentDiv2">
+            <div class="loading">Waiting for scan...</div>
+          </div>
+        </section>
+      </div>
+    </main>
+    <script src="js/dashboard.js"></script>
+  </body>
+</html>
